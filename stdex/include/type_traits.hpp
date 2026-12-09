@@ -2463,6 +2463,21 @@ _STDEX_MSVC_SUPPRESS_WARNING_POP // warning C4180
             public _Tp
         { };
 
+        template<class _Tp, int = _Tp(1)>
+        struct _ct_constant_SFINAE {
+            typedef _no_type type;
+        };
+
+        template<class _Tp>
+        struct _ct_constant_SFINAE<_Tp, 1> {
+            typedef _yes_type type;
+        };
+
+        template<class _Tp>
+        typename _ct_constant_SFINAE<_Tp>::type _can_be_ct_constant_tester(typename _ct_constant_SFINAE<_Tp>::type*);
+        template<class _Tp>
+        _no_type _can_be_ct_constant_tester(...);
+
         template<class _Tp, bool>
         struct _is_enum_bug_internal
         {
@@ -2476,8 +2491,6 @@ _STDEX_MSVC_SUPPRESS_WARNING_POP // warning C4180
         {
             static char _can_be_parent_tester_helper(...);
         };
-
-
 
         template<class _Tp>
         _yes_type _enum_can_be_parent_tester(_Tp*);
@@ -2494,6 +2507,13 @@ _STDEX_MSVC_SUPPRESS_WARNING_POP // warning C4180
                     >::_can_be_parent_tester_helper(0))) == sizeof(_yes_type);
         };
 
+        template<class _Tp>
+        struct _enum_can_be_ct_constant
+        {
+            static const bool value =
+                sizeof( _can_be_ct_constant_tester<_Tp>(0) ) == sizeof(_yes_type);
+        };
+
         template<class _Tp, bool>
         struct _is_enum_helper1
         {
@@ -2503,10 +2523,10 @@ _STDEX_MSVC_SUPPRESS_WARNING_POP // warning C4180
         template<class _Tp>
         struct _is_enum_helper1<_Tp, true>
         {
-            static const bool value = _enum_can_be_parent<_Tp>::value == bool(false);
+            static const bool value = _enum_can_be_ct_constant<_Tp>::value == bool(true);
         };
 
-        template<class _Tp, bool>
+        template<class _Tp, bool, bool>
         struct _is_enum_helper
         {
             static const bool value =
@@ -2514,7 +2534,7 @@ _STDEX_MSVC_SUPPRESS_WARNING_POP // warning C4180
         };
 
         template<class _Tp>
-        struct _is_enum_helper<_Tp, true>
+        struct _is_enum_helper<_Tp, true, true>
         { // with enum bug
             static const bool value =
                 _is_enum_helper1<_Tp, bool(_is_convertable_to_int<_Tp>::value == bool(true) && _is_constructible_from_int<_Tp>::value == bool(false))>::value;
@@ -2524,12 +2544,17 @@ _STDEX_MSVC_SUPPRESS_WARNING_POP // warning C4180
         struct _is_enum_impl
         {
             static const bool value =
-                _is_enum_helper<_Tp, bool(is_enum_detail::_enum_can_have_member_pointer_bug::value == bool(true))>::value;
+                _is_enum_helper<
+                    _Tp, 
+                    bool(is_enum_detail::_enum_can_have_member_pointer_bug::value == bool(true)),
+                    bool( _has_member_pointer_impl<_Tp>::value == bool(true) )
+                >::value;
             typedef 
             bool_constant<bool(
                 _is_enum_helper<
                     _Tp, 
-                    bool( is_enum_detail::_enum_can_have_member_pointer_bug::value == bool(true) )
+                    bool( is_enum_detail::_enum_can_have_member_pointer_bug::value == bool(true) ),
+                    bool( _has_member_pointer_impl<_Tp>::value == bool(true) )
                 >::value == bool(true)
             )> type;
         };
