@@ -7,8 +7,29 @@
 #define DYNAMIC_VERIFY(cond) if(!(cond)) {std::cout << "check condition \'" << #cond << "\' failed at line " << __LINE__ << std::endl; return __LINE__;}
 #define RUN_TEST(test) {std::cout << #test << std::endl; int line = test(); if(line != 0) {std::cout << "failed at line " << line << std::endl; return line;}}
 
+
+int test0()
+{
+    using namespace stdex;
+    using namespace stdex::chrono;
+    system_clock::time_point now = system_clock::now();
+    const stdex::time_t now_time_t = system_clock::to_time_t(now);
+
+    const std::tm* time_info = std::localtime(&now_time_t);
+
+    DYNAMIC_VERIFY(time_info);
+    DYNAMIC_VERIFY(time_info->tm_year > 69);
+    DYNAMIC_VERIFY(time_info->tm_mday > 0);
+
+    std::cout << "current year is 1900 + {tm_year:=" << time_info->tm_year << "} = " << (1900 + time_info->tm_year) << std::endl;
+
+
+    return 0;
+}
+
 int test1(void)
 {
+    RUN_TEST(test0);
     using namespace stdex;
     using namespace stdex::chrono;
 

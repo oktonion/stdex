@@ -34,6 +34,13 @@ typedef union {
 }
 UnionType;
 
+typedef union {
+    float a;
+    ClassType b;
+    operator int() const { return 0; }
+}
+ConvUnionTypeInt;
+
 int main(void)
 {
     using namespace stdex;
@@ -50,9 +57,12 @@ int main(void)
     STATIC_ASSERT(is_enum<int(*)(int)>::value == (false), should_not_be_enum);
     STATIC_ASSERT(is_enum<float&>::value == (false), should_not_be_enum);
     STATIC_ASSERT(is_enum<float(&)(float)>::value == (false), should_not_be_enum);
-    //STATIC_ASSERT(is_enum<int(ClassType::*)>::value == (false), should_not_be_enum);
-    //STATIC_ASSERT(is_enum<int (ClassType::*) (int)>::value == (false), should_not_be_enum);
-    //STATIC_ASSERT(is_enum<int(int)>::value == (false), should_not_be_enum);
+    typedef int(ClassType::* class_member_type);
+    STATIC_ASSERT(is_enum<class_member_type>::value == (false), should_not_be_enum);
+    typedef int (ClassType::* class_member_function_type) (int);
+    STATIC_ASSERT(is_enum<class_member_function_type>::value == (false), should_not_be_enum);
+    typedef int function_type(int);
+    STATIC_ASSERT(is_enum<function_type>::value == (false), should_not_be_enum);
 
     STATIC_ASSERT(is_enum<ConvType>::value == (false), should_not_be_enum);
     STATIC_ASSERT(is_enum<UnionType>::value == (false), should_not_be_enum);
@@ -61,6 +71,7 @@ int main(void)
     STATIC_ASSERT(is_enum<ClassType1>::value == (false), should_not_be_enum);
 
     STATIC_ASSERT(is_enum<ConvType>::value == (false), should_not_be_enum);
+    STATIC_ASSERT(is_enum<ConvUnionTypeInt>::value == (false), should_not_be_enum);
 
     // Sanity check.
     STATIC_ASSERT(is_enum<ClassType>::value == (false), should_not_be_enum);
